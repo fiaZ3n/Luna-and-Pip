@@ -11,7 +11,7 @@ Meet the characters, explore their world, and even direct your own animated epis
 - **Interactive characters:** Experiment with Luna's 16 expressions and Pip's different moods.
 - **Explore the room:** Discover the details through a scroll-driven camera and interactive room tour.
 - **Pip's perspective:** See the world through his robot visor.
-- **Episode player:** Watch the pilot, *They Can See You*, in one continuous camera shot.
+- **Episode player:** Watch the pilot, *What Friends?*, in one continuous camera shot.
 - **Animation studio:** Write your own dialogue, assign character emotions, and choose camera movements.
 - **Live controls:** Pause playback, switch to slow motion, experiment with camera angles, and change Luna's hairstyle.
 - **Responsive layout:** Designed for desktop and mobile browsers, with reduced-motion support.
