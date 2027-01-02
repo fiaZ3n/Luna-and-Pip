@@ -36,6 +36,7 @@ const MOVES = {
 const beside = (q, side, need) => { const A = W / H; if (A > .95) return { ...q, x: q.x - side * Math.min(.21, .10 + .08 * A) * q.h * A }; const h = Math.max(q.h, need / A) * 1.12; return { ...q, h, y: q.y + h * .15 }; };
 const sway2 = (t, k) => Math.sin(t * .4) * k;
 const SITE = {
+  mail: t => W / H > .95 ? { ...beside({ x: 0, y: -110, z: 0, h: 1060 }, -1, 620), yaw: -6 * DEG + sway2(t, 4) * DEG } : { x: 70 + sway2(t, 20), y: W / H < .5 ? 190 : 232, h: 1780 }, /* on a phone she looks out over the top of the form */
   hero: t => { const A = W / H; return A > .95 ? { x: -.12 * 1560 * A + sway2(t, 46), y: -255, h: 1560, yaw: -sway2(t, 46) / 2900 } : { x: 190 + sway2(t, 60), y: -330, h: Math.max(1900, 900 / A) }; },
   luna: t => ({ ...beside({ x: 0, y: -120, z: 0, h: 1010 }, 1, 590), yaw: sway2(t, 5) * DEG }),
   pip: t => ({ ...beside({ x: 506, y: -390, z: -220, h: 1000 }, -1, 520), yaw: sway2(t, 5) * DEG }),
@@ -57,7 +58,8 @@ let mood = 'calm', pm = 'sure', time = 0, blink = -9, nb = 2.5, ng = 1, knock = 
 const saying = () => mode === 'site' ? aside : auto ? lines[at] : null; // the site chats with visitors, the studio plays the script
 const setMood = m => { for (const b of document.querySelectorAll('[data-m]')) b.setAttribute('aria-pressed', b.dataset.m === m); if (m === mood) return; mood = m; blink = time; vel.pitch -= 2.2; };
 const VIS = { a: [.75, 0], e: [.42, 0], i: [.34, 0], o: [.62, .9], u: [.4, 1], w: [.35, 1], m: [0, 0], b: [0, 0], p: [0, 0], ' ': [.03, 0] }, CH = .058;
-const step = dt => { time += dt; const l = saying(), age = time - t0, talk = l && age < l.text.length * CH, ch = talk ? VIS[l.text[Math.floor(age / CH)].toLowerCase()] || [.2, 0] : null, tg = { ...REST, ...POSE[mood] };
+const pace = l => l.secs ? l.secs / l.text.length : CH; /* seconds a letter: the mouth keeps up with the voice */
+const step = dt => { time += dt; const l = saying(), age = time - t0, talk = l && (age < l.text.length * pace(l) || l.live && VOICE.busy()), ch = talk ? VIS[l.text[Math.floor(age / pace(l)) % l.text.length].toLowerCase()] || [.2, 0] : null, tg = { ...REST, ...POSE[mood] };
   if (talk && l.who === 'luna') { tg.op = Math.max(tg.op * .4, ch[0] * .8); tg.rd = ch[1]; tg.pitch += Math.sin(time * 5.1) * .08; tg.yaw += Math.sin(time * 2.7) * .07; } tg.yaw += Math.sin(time * .7) * .05; tg.roll += Math.sin(time * .53) * .012;
   if (time > nb) { blink = time; nb = time + 2.2 + Math.random() * 3; } if (time > ng) { gt[0] = (Math.random() - .5) * (tg.shake > .5 ? 1 : .3); gt[1] = (Math.random() - .5) * .2; ng = time + (tg.shake > .5 ? .25 : 1) + Math.random() * (tg.shake > .5 ? .3 : 2); }
   const b = clamp(1 - Math.abs(time - blink - .08) / .08); for (const k in cur) spring(cur, vel, k, k === 'lL' || k === 'lR' ? Math.max(tg[k], b) : tg[k], dt, ...(FAST.has(k) ? [420, 34] : k[0] === 'h' ? [120, 17] : [95, 14]));
@@ -81,11 +83,12 @@ const render = dt => { BOIL.s.value = Math.floor(time * 7) % 41; anchor.luna = l
   gl.setRenderTarget(rt); gl.render(scene, cam); gl.setRenderTarget(null); gl.render(fin, ortho); ov.clearRect(0, 0, OW, OH); hud(); balloon(saying()); };
 
 /* ---------- script ---------- */
-const dur = l => 1.35 + l.text.length * CH + (l.move === 'whip pan' ? .25 : 0), go = i => { at = i; t0 = time; const l = lines[i]; if (!l) return; if (l.who === 'luna') { setMood(l.mood); if (pm !== 'sleepy') pm = 'sure'; } else pm = l.mood; shoot(l.move, l.place || l.who); };
+const speak = l => { const v = VOICE.say(l.who, l.text, slow && mode !== 'site' ? .6 : 1); l.secs = v ? v.secs * (slow && mode !== 'site' ? .3 : 1) : 0; l.live = !!v?.live; };
+const dur = l => Math.max(1.35 + l.text.length * CH, l.secs ? l.secs + .7 : 0) + (l.move === 'whip pan' ? .25 : 0), go = i => { at = i; t0 = time; const l = lines[i]; if (!l) return; if (l.who === 'luna') { setMood(l.mood); if (pm !== 'sleepy') pm = 'sure'; } else pm = l.mood; shoot(l.move, l.place || l.who); if (mode !== 'site') speak(l); };
 const parse = () => { const bad = [], ok = []; $('script').value.split('\n').forEach((s, i) => { if (!s.trim()) return; const m = s.match(/^\s*(luna|pip)\s+([\w-]+)\s*(?:\(\s*(pan|zoom in|zoom out|whip ?pan|side track(?:ing)?|curve track(?:ing)?|pov|ots|over the shoulder|crane ?out)\s*(\w*)\s*\))?\s*:\s*(.+)$/i), who = m?.[1].toLowerCase(), md = m?.[2].toLowerCase(), pl = m?.[4]?.toLowerCase(); if (m && Object.hasOwn(who === 'luna' ? POSE : PPOSE, md) && (!pl || PLACE[pl])) ok.push({ who, mood: md, move: (m[3] || 'pan').toLowerCase().replace('tracking', 'track').replace('whippan', 'whip pan').replace('craneout', 'crane out').replace('over the shoulder', 'ots'), place: pl, text: m[5].trim() }); else bad.push(i + 1); });
   $('msg').textContent = bad.length ? `Line ${bad.join(', ')} isn't readable yet. Use the form "luna nervous (zoom in): Hello."` : `${ok.length} lines, about ${Math.round(ok.reduce((a, l) => a + dur(l), 0))} seconds, no cuts.`; if (ok.length) { lines = ok; if (at >= ok.length) go(0); } };
 const settle = () => { if (still.matches) { if (mode === 'site' && !aside && CHAT[scenes]) say(CHAT[scenes][0]); for (let i = 0; i < 160; i++) step(1 / 60); blink = -9; for (let i = 0; i < 20; i++) step(1 / 60); Object.assign(prev, view); render(0); } };
-const setAuto = v => { auto = v; $('play').textContent = v ? 'Pause episode' : 'Play episode'; if (v) go(0); };
+const setAuto = v => { auto = v; $('play').textContent = v ? 'Pause episode' : 'Play episode'; if (v) go(0); else VOICE.stop(); };
 $('cams').innerHTML = Object.entries(MOVES).filter(([k]) => k !== 'site').map(([k, m]) => `<button type="button" data-c="${k}" aria-pressed="${k === 'pan'}">${m.name}</button>`).join('');
 const chip = (k, a) => `<button type="button" data-${a}="${k}" aria-pressed="false">${(k[0].toUpperCase() + k.slice(1)).replace('In-collar', 'In collar')}</button>`;
 $('moods').innerHTML = $('lunaMoods').innerHTML = Object.keys(POSE).map(k => chip(k, 'm')).join(''); $('pipMoods').innerHTML = Object.keys(PPOSE).map(k => chip(k, 'p')).join('');
@@ -95,7 +98,7 @@ $('moods').onclick = e => { const m = e.target.dataset.m; if (!m) return; if (au
 $('hair').onclick = e => { const h = e.target.dataset.h; if (!h) return; STYLE.hair = h; for (const b of $('hair').children) b.setAttribute('aria-pressed', b.dataset.h === h); keep(); if (still.matches) render(0); };
 $('play').onclick = () => { setAuto(!auto); settle(); };
 $('slow').onclick = () => { slow = !slow; $('slow').setAttribute('aria-pressed', slow); };
-const keep = () => window.claude?.hot?.snapshot(() => ({ s: $('script').value, h: STYLE.hair }));
+const keep = () => window.claude?.hot?.snapshot(() => ({ s: $('script').value, h: STYLE.hair, n: $('from').value, t: $('note').value }));
 $('script').oninput = () => { parse(); keep(); };
 $('count').textContent = room.count.toLocaleString('en');
 
@@ -106,22 +109,24 @@ const CHAT = {
   pip: [['pip', 'sure', 'Finally. My section.'], ['pip', 'happy', 'Take notes.'], ['pip', 'sleepy', 'Best part is over.']],
   room: [['luna', 'nervous', "Please don't touch the piles."], ['pip', 'sure', "They're load-bearing."], ['luna', 'eye-roll', 'It has a system.']],
   visor: [['luna', 'suspicious', 'Are you scanning me?'], ['luna', 'in-collar', 'Stop scanning me.']],
+  mail: [['luna', 'nervous', 'People can write to me now?'], ['pip', 'happy', 'I set it up.'], ['luna', 'in-collar', 'Fine. One message.']],
   door: [['luna', 'shocked', 'Did you lock it behind you?']], desk: [['pip', 'sure', 'My office.']], window: [['luna', 'side-eye', 'People. Everywhere.']], bed: [['luna', 'sleepy', "I'll make it tomorrow."]], rug: [['luna', 'calm', 'Home base.']]
 };
 const QUOTE = { calm: 'This is my happy face.', 'side-eye': "You're still here.", nervous: 'Is everyone looking?', amused: 'Fine. That was funny.', smug: 'It compiled first try.', shocked: 'You read my commit messages?', annoyed: 'Reply all. Again.', 'eye-roll': 'Yes, I tried restarting it.', flustered: 'I told a waiter "you too."', 'in-collar': "Nobody's home.", hiding: "Tell them I'm a chair.", sleepy: 'Five more semesters.', laughing: 'He divided by zero!', sad: 'It worked on my machine.', suspicious: 'Why is it working?', scheming: "I'll refactor everything." };
 const PQUOTE = { sure: "I'm correct.", oh: 'Oh.', happy: 'Told you.', sleepy: 'Updating. Do not unplug.', alarm: 'Low battery. Act normal.' };
+const MAIL = { typing: ['luna', 'suspicious', 'What are you typing?'], send: ['luna', 'hiding', "Press send. I'll be hiding."], empty: ['luna', 'amused', "It's empty. I love it."], copy: ['pip', 'sure', 'Good choice.'] };
 let scenes = 'hero', ci = 0, wait = 1.4, hold = false;
 const setPip = m => { pm = m; for (const b of $('pipMoods').children) b.setAttribute('aria-pressed', b.dataset.p === m); };
-const say = ([who, m, text]) => { aside = { who, mood: m, text, move: 'site' }; t0 = time; if (who === 'luna') { setMood(m); if (pm !== 'sleepy') setPip('sure'); } else setPip(m); };
-const visit = k => { if (k === scenes && shot.move === 'site' && shot.who === k) return; scenes = k; ci = 0; hold = false; aside = null; wait = time + 1.05; shoot('site', k); for (const b of document.querySelectorAll('[data-go]')) b.setAttribute('aria-pressed', b.dataset.go === k); const v = $('see'); v.setAttribute('aria-pressed', k === 'visor'); v.textContent = k === 'visor' ? 'Back to Pip' : 'See what Pip sees'; settle(); };
-const chat = () => { if (hold) return; const q = CHAT[scenes]; if (!aside ? time > wait : q.length > 1 && time - t0 > dur(aside) + 2.4) { say(q[ci % q.length]); ci++; } };
+const say = ([who, m, text]) => { aside = { who, mood: m, text, move: 'site' }; t0 = time; if (who === 'luna') { setMood(m); if (pm !== 'sleepy') setPip('sure'); } else setPip(m); speak(aside); };
+const visit = k => { if (k === scenes && shot.move === 'site' && shot.who === k) return; VOICE.stop(); scenes = k; ci = 0; hold = false; aside = null; wait = time + 1.05; shoot('site', k); for (const b of document.querySelectorAll('[data-go]')) b.setAttribute('aria-pressed', b.dataset.go === k); const v = $('see'); v.setAttribute('aria-pressed', k === 'visor'); v.textContent = k === 'visor' ? 'Back to Pip' : 'See what Pip sees'; settle(); };
+const chat = () => { if (hold) return; const q = CHAT[scenes]; if (!aside ? time > wait : q.length > 1 && time - t0 > dur(aside) + 2.4 && !VOICE.busy()) { say(q[ci % q.length]); ci++; } };
 
 /* the scene lives behind the page, and moves into the vertical stage when the episode is on screen */
 const live = $('live'), stage = $('stage'), secs = [...document.querySelectorAll('[data-shot]')], keepView = {};
 const snapshot = host => { const c = host.querySelector('.still'); c.width = W; c.height = H; const g = c.getContext('2d'); g.drawImage(gl.domElement, 0, 0); g.drawImage($('ink'), 0, 0, W, H); };
 const fit = () => { const e = mode === 'site' ? live : stage, w = e.clientWidth, h = e.clientHeight; if (!w || !h) return; setFrame(w, h, mode === 'site' ? Math.max(90, 84 / h * OH) : 90); if (mode === 'site' && still.matches) settle(); else { Object.assign(prev, view); render(0); } };
 const host = m => { if (m === mode) return; render(0); snapshot(mode === 'site' ? live : stage); if (mode === 'site') Object.assign(keepView, view); mode = m; (m === 'site' ? live : stage).append(gl.domElement, $('ink')); if (m === 'site') { Object.assign(view, keepView); aside = null; const k = scenes; scenes = ''; visit(k); } else { Object.assign(view, VIEW, { x: 178, y: -240, h: 2260 }); setAuto(true); } fit(); settle(); };
-let shown = true; const look = () => { const vh = innerHeight, q = stage.getBoundingClientRect(), seen = Math.max(0, Math.min(vh, q.bottom) - Math.max(0, q.top)) / Math.min(vh, q.height), top = $('episode').getBoundingClientRect().top; host(seen > .45 || top <= 0 ? 'episode' : 'site'); shown = mode === 'site' || seen > 0;
+let shown = true; const look = () => { const vh = innerHeight, q = stage.getBoundingClientRect(), seen = Math.max(0, Math.min(vh, q.bottom) - Math.max(0, q.top)) / Math.min(vh, q.height), top = $('episode').getBoundingClientRect().top; host(seen > .45 || top <= 0 ? 'episode' : 'site'); shown = mode === 'site' || seen > 0; if (!shown) VOICE.stop();
   let best = secs[0]; for (const e of secs) if (e.getBoundingClientRect().top < vh * .55) best = e; const k = best.dataset.shot; for (const a of document.querySelectorAll('nav a')) a.getAttribute('href') === '#' + best.id ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'); if (mode === 'site' && k !== 'episode' && k !== look.at) visit(k); if (k !== 'episode') look.at = k; };
 addEventListener('scroll', look, { passive: true }); let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { fit(); look(); }, 80); });
 $('lunaMoods').onclick = e => { const m = e.target.dataset.m; if (!m) return; if (shot.who !== 'luna') visit('luna'); hold = true; say(['luna', m, QUOTE[m]]); settle(); };
@@ -129,8 +134,20 @@ $('pipMoods').onclick = e => { const m = e.target.dataset.p; if (!m) return; if 
 $('see').onclick = () => visit(scenes === 'visor' ? 'pip' : 'visor');
 $('tour').onclick = e => { const k = e.target.dataset.go; if (k) visit(k); };
 
-let last = 0; const tick = ms => { requestAnimationFrame(tick); const dt = Math.min(.05, (ms - last) / 1000); if (still.matches || dt < .012) return; last = ms; if (!shown) return; const k = slow && mode !== 'site' ? .3 : 1; for (let i = 0; i < 3; i++) step(dt * k / 3); if (mode === 'site') chat(); else if (auto && lines[at] && time - t0 > dur(lines[at])) go((at + 1) % lines.length); render(dt * k); };
+/* ---------- write to Luna: the visitor's own email does the sending, so nothing here ever claims it was sent ---------- */
+const TO = ['fiabot777', 'gmail.com'].join('@'), react = k => { if (mode !== 'site') return; if (scenes !== 'mail') visit('mail'); hold = false; ci = 0; say(MAIL[k]); settle(); };
+const letter = () => { const n = $('from').value.trim(), q = encodeURIComponent, s = q(n ? `A message for Luna from ${n}` : 'A message for Luna'), b = q($('note').value.trim() + (n ? `\n\n${n}` : '')); $('send').href = `mailto:${TO}?subject=${s}&body=${b}`; $('gmail').href = `https://mail.google.com/mail/?view=cm&fs=1&to=${q(TO)}&su=${s}&body=${b}`; };
+$('addr').textContent = TO; let typed = false;
+$('from').oninput = () => { letter(); keep(); }; $('note').oninput = () => { letter(); keep(); if (!typed) { typed = true; react('typing'); } };
+const posting = e => { if (!$('note').value.trim()) { e.preventDefault(); $('sent').textContent = 'Write something first. Even one word.'; $('note').focus({ preventScroll: true }); react('empty'); return; } $('sent').textContent = e.currentTarget.id === 'send' ? 'Your email should open with the note filled in. Press send there. Nothing opened? Use Gmail, or copy the address.' : 'Gmail should open with the note filled in. Press send there.'; react('send'); };
+$('send').onclick = $('gmail').onclick = posting;
+$('copy').onclick = async () => { let ok = false; try { await navigator.clipboard.writeText(TO); ok = true; } catch { const r = document.createRange(); r.selectNodeContents($('addr')); const z = getSelection(); z.removeAllRanges(); z.addRange(r); } $('sent').textContent = ok ? 'Address copied.' : 'The address is selected. Copy it from there.'; react('copy'); };
+/* ---------- voices: on by default, heard as soon as the browser allows it (usually the first tap), and the speaker button turns them off ---------- */
+const again = () => { if (mode === 'site') { if (aside) { t0 = time; speak(aside); } } else if (auto) go(at); };
+const sound = () => { const v = VOICE.on, h = VOICE.heard; $('snd').setAttribute('aria-pressed', v); $('hear').textContent = v && h ? 'Mute them' : 'Hear them talk'; };
+VOICE.ready = () => { sound(); again(); }; sound(); for (const id of ['snd', 'hear']) $(id).onclick = () => { VOICE.set(!(VOICE.on && VOICE.heard)); sound(); };
+let last = 0; const tick = ms => { requestAnimationFrame(tick); const dt = Math.min(.05, (ms - last) / 1000); if (still.matches || dt < .012) return; last = ms; VOICE.music(shown && mode !== 'site' && auto); if (!shown) return; const k = slow && mode !== 'site' ? .3 : 1; for (let i = 0; i < 3; i++) step(dt * k / 3); if (mode === 'site') chat(); else if (auto && lines[at] && time - t0 > dur(lines[at]) && !VOICE.busy()) go((at + 1) % lines.length); render(dt * k); };
 window.luna = { step, render, go, shoot, setMood, visit, view, chat, get time() { return time; }, get mode() { return mode; } };
-const start = d => { if (d?.s) $('script').value = d.s; if (HAIR[d?.h]) { STYLE.hair = d.h; for (const b of $('hair').children) b.setAttribute('aria-pressed', b.dataset.h === d.h); } parse(); Object.assign(view, { x: 0, y: -330, h: 2300 }); scenes = ''; fit(); visit('hero'); look.at = 'hero'; if (still.matches) { say(CHAT.hero[0]); settle(); } else { for (let i = 0; i < 20; i++) step(1 / 60); Object.assign(prev, view); render(0); } look(); document.body.classList.add('ready'); document.fonts?.ready.then(() => render(0)); requestAnimationFrame(tick); };
+const start = d => { if (d?.s) $('script').value = d.s; if (d?.n) $('from').value = d.n; if (d?.t) $('note').value = d.t; letter(); if (HAIR[d?.h]) { STYLE.hair = d.h; for (const b of $('hair').children) b.setAttribute('aria-pressed', b.dataset.h === d.h); } parse(); Object.assign(view, { x: 0, y: -330, h: 2300 }); scenes = ''; fit(); visit('hero'); look.at = 'hero'; if (still.matches) { say(CHAT.hero[0]); settle(); } else { for (let i = 0; i < 20; i++) step(1 / 60); Object.assign(prev, view); render(0); } look(); document.body.classList.add('ready'); document.fonts?.ready.then(() => render(0)); requestAnimationFrame(tick); };
 if (window.claude?.hot?.ready) window.claude.hot.ready(start); else start(window.claude?.hot?.data);
 }

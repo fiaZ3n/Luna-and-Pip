@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Luna and Pip</title>
-<meta name="claude:search" content="The website of Luna and Pip, an animated comic strip about a computer science student who avoids people and her overconfident robot. Scrolling moves one continuous camera through Luna's messy room, drawn in flat color and brush ink. Visitors pick the characters' moods, tour the room, watch the episode in a vertical frame and write their own in a small studio. Also called a series site, cartoon homepage or webcomic site.">
+<meta name="claude:search" content="The website of Luna and Pip, an animated comic strip about a computer science student who avoids people and her overconfident robot. Scrolling moves one continuous camera through Luna's messy room, drawn in flat color and brush ink. Visitors pick the characters' moods, tour the room, watch the episode in a vertical frame and write their own in a small studio. The characters speak their lines aloud, and a form lets visitors write Luna an email. Also called a series site, cartoon homepage or webcomic site.">
 <meta name="description" content="An animated comic strip about a computer science student who avoids people, and her robot, who doesn't.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shantell+Sans:wght@400;600;800&family=Comic+Neue:wght@700&display=swap">
 <style>
@@ -27,25 +27,27 @@ button:hover,.btn:hover{background:var(--floor)}button[aria-pressed=true]{backgr
 .bar{position:fixed;inset:0 0 auto;z-index:5;height:62px;padding:0 max(3vw,16px);display:flex;align-items:center;justify-content:space-between;gap:16px;background:var(--paper);border-bottom:4px solid var(--ink)}
 .bar>a{font-weight:800;font-size:22px;color:var(--ink);text-decoration:none;white-space:nowrap}
 nav{display:flex;gap:4px}nav a{color:var(--ink);text-decoration:none;font-weight:600;padding:10px 12px;border-radius:10px;white-space:nowrap}nav a:hover{background:var(--floor)}nav a[aria-current]{background:var(--ink);color:var(--paper)}
+.bar>a svg{display:none;width:30px;height:30px;fill:var(--floor);stroke:var(--ink);stroke-width:2.4;stroke-linejoin:round}#snd{width:44px;padding:0;justify-content:center;margin-left:6px}#snd svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}#snd .f{fill:currentColor}#snd[aria-pressed=false] .w,#snd[aria-pressed=true] .x{display:none}
 main{position:relative;z-index:1}
 .bar,#episode,#made,footer{opacity:.999} /* a hair below solid: some Chrome versions clip the canvas behind fully opaque bars */
-.over{min-height:125vh;min-height:125svh;padding:90px max(4vw,16px) 50px;display:flex;align-items:center;pointer-events:none}.over>*{pointer-events:auto}#luna,#pip,#room{scroll-margin-top:calc(-12.5vh - 46px);scroll-margin-top:calc(-12.5svh - 46px)}
+.over{min-height:125vh;min-height:125svh;padding:90px max(4vw,16px) 50px;display:flex;align-items:center;pointer-events:none}.over>*{pointer-events:auto}#luna,#pip,#room,#write{scroll-margin-top:calc(-12.5vh - 46px);scroll-margin-top:calc(-12.5svh - 46px)}
 .panel{background:var(--paper);border:4px solid var(--ink);border-radius:16px;padding:clamp(18px,2.2vw,30px);width:min(100%,460px)}
 .panel p+*,.panel .row+.row{margin-top:16px}.right{justify-content:flex-end}
 #home{min-height:100vh;min-height:100svh;flex-direction:column;align-items:flex-start;justify-content:center;gap:26px}
 h1{margin:0;font-weight:800;font-size:clamp(76px,11.5vw,176px);line-height:.86;letter-spacing:-.02em;color:var(--paper);-webkit-text-stroke:clamp(12px,1.5vw,22px) var(--ink);paint-order:stroke fill;stroke-linejoin:round;transform:rotate(-3deg);transform-origin:0 100%}
 h1 span{display:block}
 .go{background:var(--orange)}
-@media(max-width:560px){.bar{padding:0 10px;gap:6px}.bar>a{font-size:18px}nav{gap:0}nav a{padding:10px 7px;font-size:15px}}
-@media(max-aspect-ratio:19/20){.over{align-items:flex-end;padding-bottom:26px}.over .panel{width:100%;max-width:560px;margin:0 auto}#home{justify-content:space-between;padding-top:92px}#luna,#pip,#room{scroll-margin-top:calc(-25vh - 62px);scroll-margin-top:calc(-25svh - 62px)}#home .panel{margin:0 auto}#lunaMoods{flex-wrap:nowrap;overflow-x:auto;margin-right:-18px;padding:4px 18px 8px 0}#lunaMoods button{flex:none}}
+#write label{font-size:16px;font-weight:600;margin:14px 0 5px}#write input,#write textarea{display:block;width:100%;min-height:46px;padding:10px 13px;border:2.5px solid var(--ink);border-radius:12px;background:#fff;color:var(--ink);font:400 16px/1.5 "Shantell Sans",system-ui,sans-serif}#write textarea{min-height:118px;resize:vertical}#write .row{margin-top:14px}.addr{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin-top:12px;font-size:15px}.addr b{font-weight:600;overflow-wrap:anywhere}#copy{min-height:36px;padding:0 12px;font-size:15px}#sent{font-size:15px;line-height:1.4}#sent:not(:empty){margin-top:10px}
+@media(max-width:640px){.bar{padding:0 10px;gap:4px}.bar>a span{display:none}.bar>a svg{display:block}.bar>a{padding:7px 2px}nav{gap:0;align-items:center}nav a{padding:10px 7px;font-size:15px}#snd{margin-left:4px}#write .panel{padding:14px 16px 12px}#write h2{font-size:28px;margin-bottom:6px}#write .panel>p{font-size:15px;line-height:1.4}#write label{margin:9px 0 3px;font-size:15px}#write textarea{min-height:84px}#write .row{margin-top:10px}.addr{margin-top:8px;font-size:14px}#copy{min-height:34px;padding:0 10px;font-size:14px}}
+@media(max-aspect-ratio:19/20){.over{align-items:flex-end;padding-bottom:26px}.over .panel{width:100%;max-width:560px;margin:0 auto}#home{justify-content:space-between;padding-top:92px}#luna,#pip,#room,#write{scroll-margin-top:calc(-25vh - 62px);scroll-margin-top:calc(-25svh - 62px)}#home .panel{margin:0 auto}#lunaMoods{flex-wrap:nowrap;overflow-x:auto;margin-right:-18px;padding:4px 18px 8px 0}#lunaMoods button{flex:none}}
 </style>
 <div id="live"><canvas class="still" aria-hidden="true"></canvas><canvas id="gl" width="720" height="1280" role="img" aria-label="Luna and Pip in Luna's messy room, drawn as a comic strip"></canvas><canvas id="ink" width="1080" height="1920" aria-hidden="true"></canvas></div>
-<header class="bar"><a href="#home">Luna and Pip</a><nav aria-label="Sections"><a href="#luna">Luna</a><a href="#pip">Pip</a><a href="#room">Room</a><a href="#episode">Episode</a></nav></header>
+<header class="bar"><a href="#home" aria-label="Luna and Pip, home"><span>Luna and Pip</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.6 15.4A8.6 8.6 0 0 1 9.2 3.6a8.9 8.9 0 1 0 10.4 11.8z"/></svg></a><nav aria-label="Sections"><a href="#luna">Luna</a><a href="#pip">Pip</a><a href="#room">Room</a><a href="#write">Write</a><a href="#episode">Episode</a><button type="button" id="snd" aria-pressed="false" aria-label="Voices"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M3 9.2h4L12.4 4.6v14.8L7 14.8H3z"/><path class="w" d="M16 9a4.4 4.4 0 0 1 0 6M18.6 6.4a8 8 0 0 1 0 11.2"/><path class="x" d="M16.2 9.4l5 5.2M21.2 9.4l-5 5.2"/></svg></button></nav></header>
 <main>
 <section class="over" id="home" data-shot="hero">
   <h1><span>Luna</span><span>and Pip</span></h1>
   <div class="panel"><p>An animated comic strip about a computer science student who avoids people, and her robot, who doesn't.</p>
-  <div class="row"><a class="btn go" href="#episode">Watch the episode</a><a class="btn" href="#luna">Meet Luna</a></div></div>
+  <div class="row"><a class="btn go" href="#episode">Watch the episode</a><a class="btn" href="#luna">Meet Luna</a><button type="button" id="hear">Hear them talk</button></div></div>
 </section>
 <section class="over" id="luna" data-shot="luna"><div class="panel">
   <h2>Luna</h2><p>She studies computer science, notices everything and says very little of it out loud. She likes code, quiet and close friends, in that order. Being looked at makes her nervous.</p>
@@ -59,6 +61,14 @@ h1 span{display:block}
 <section class="over" id="room" data-shot="room"><div class="panel">
   <h2>The room</h2><p>Luna says it has a system. Pip says it crashed. Have a look around, and mind the noodles.</p>
   <div class="row" id="tour" role="group" aria-label="Places in the room"><button type="button" data-go="door" aria-pressed="false">The door</button><button type="button" data-go="desk" aria-pressed="false">Pip's desk</button><button type="button" data-go="window" aria-pressed="false">The window</button><button type="button" data-go="bed" aria-pressed="false">The bed</button><button type="button" data-go="rug" aria-pressed="false">Luna's rug</button></div>
+</div></section>
+<section class="over right" id="write" data-shot="mail"><div class="panel">
+  <h2>Write to Luna</h2><p>She says she doesn't want mail. She checks for it every nine minutes.</p>
+  <label for="from">Your name, if you like</label><input id="from" autocomplete="name" maxlength="60">
+  <label for="note">Your message</label><textarea id="note" maxlength="1500"></textarea>
+  <div class="row"><a class="btn go" id="send" href="#write">Send to Luna</a><a class="btn" id="gmail" href="#write" target="_blank" rel="noopener">Use Gmail</a></div>
+  <p id="sent" role="status"></p>
+  <div class="addr"><span>Her address: <b id="addr"></b></span><button type="button" id="copy">Copy</button></div>
 </div></section>
 
 <style>
@@ -111,6 +121,7 @@ footer{background:var(--ink);color:var(--paper);padding:30px max(4vw,16px) 38px}
 <script src="pen.js"></script>
 <script src="room.js"></script>
 <script src="cast.js"></script>
+<script src="voice.js"></script>
 <script src="scene.js"></script>
 </body>
 </html>
