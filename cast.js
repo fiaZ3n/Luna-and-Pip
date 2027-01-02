@@ -6,7 +6,7 @@ const POSE = {
   nervous: { wide: 1, lL: 0, lR: 0, yL: 10, yR: 10, aL: -.3, aR: -.3, sm: -.6, op: .16, mw: .8, sweat: 1, shake: 1, hLx: -34, hLy: -262, hRx: 34, hRy: -262, open: .1 },
   amused: { sm: .7, sk: .4, yR: 8, lL: .42, lR: .36, roll: -.08, yaw: .3, gx: .3 },
   smug: { sm: .7, sk: 1, lL: .56, lR: .54, pitch: .25, roll: -.06, yaw: -.25, yR: 10, aL: .1, hLx: 60, hLy: -210, hRx: 62, hRy: -286, open: 0 },
-  shocked: { wide: 1, lL: 0, lR: 0, op: 1, rd: .8, yL: 18, yR: 18, aL: -.1, aR: -.1, lean: -1, hLx: -214, hLy: -330, hRx: 214, hRy: -330, open: 1 },
+  shocked: { wide: .2, lL: .16, lR: .16, op: .24, rd: .5, mw: .75, yL: 8, yR: 8, aL: -.08, aR: -.08, lean: -.3 },
   annoyed: { lL: .5, lR: .5, aL: .42, aR: .42, yL: -7, yR: -7, sm: -.8, mark: 1, gx: -.3, yaw: -.15, hLx: 62, hLy: -212, hRx: -58, hRy: -204, open: 0 },
   'eye-roll': { gy: -1.1, gx: .5, lL: .16, lR: .16, yL: 8, yR: 8, roll: .1, yaw: .35, pitch: .2, sm: -.4, sk: -.5, hLx: -206, hLy: -190, hRx: 206, hRy: -196, open: 1 },
   flustered: { blush: 1, gx: -1, gy: .3, yaw: -.4, pitch: -.1, lL: .3, lR: .3, yL: 8, yR: 8, aL: -.24, aR: -.24, sm: -.2, mw: .6, sweat: .5, shake: .2, hRx: 96, hRy: -330, open: .3 },
