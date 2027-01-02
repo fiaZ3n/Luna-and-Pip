@@ -27,27 +27,27 @@ const CLIPS = {
   "luna:home base": [41.0, 0.85],
   "luna:what are you typing": [42.15, 1.37],
   "luna:press send ill be hiding": [43.82, 2.11],
-  "luna:its empty i love it": [46.23, 1.33],
-  "pip:good choice": [47.86, 0.63],
-  "luna:this is my happy face": [48.79, 1.53],
-  "luna:youre still here": [50.62, 1.53],
-  "luna:is everyone looking": [52.45, 0.95],
-  "luna:fine that was funny": [53.7, 2.09],
-  "luna:it compiled first try": [56.09, 1.51],
-  "luna:you read my commit messages": [57.9, 1.77],
-  "luna:reply all again": [59.97, 2.57],
-  "luna:yes i tried restarting it": [62.84, 1.71],
-  "luna:i told a waiter you too": [64.85, 1.83],
-  "luna:nobodys home": [66.98, 1.57],
-  "luna:tell them im a chair": [68.85, 1.01],
-  "luna:five more semesters": [70.16, 3.11],
-  "luna:he divided by zero": [73.57, 2.55],
-  "luna:it worked on my machine": [76.42, 2.59],
-  "luna:why is it working": [79.31, 0.99],
-  "luna:ill refactor everything": [80.6, 1.37],
-  "pip:im correct": [82.27, 0.77],
-  "pip:oh": [83.34, 0.3],
-  "pip:told you": [83.94, 1.29],
+  "luna:tell them im a chair": [46.23, 1.01],
+  "pip:told you": [47.54, 1.29],
+  "luna:it worked on my machine": [49.13, 2.59],
+  "luna:its empty i love it": [52.02, 1.33],
+  "pip:good choice": [53.65, 0.63],
+  "luna:this is my happy face": [54.58, 1.53],
+  "luna:youre still here": [56.41, 1.53],
+  "luna:is everyone looking": [58.24, 0.95],
+  "luna:fine that was funny": [59.49, 2.09],
+  "luna:it compiled first try": [61.88, 1.51],
+  "luna:you read my commit messages": [63.69, 1.77],
+  "luna:reply all again": [65.76, 2.57],
+  "luna:yes i tried restarting it": [68.63, 1.71],
+  "luna:i told a waiter you too": [70.64, 1.83],
+  "luna:nobodys home": [72.77, 1.57],
+  "luna:five more semesters": [74.64, 3.11],
+  "luna:he divided by zero": [78.05, 2.55],
+  "luna:why is it working": [80.9, 0.99],
+  "luna:ill refactor everything": [82.19, 1.37],
+  "pip:im correct": [83.86, 0.77],
+  "pip:oh": [84.93, 0.3],
   "pip:updating do not unplug": [85.53, 1.75],
   "pip:low battery act normal": [87.58, 1.73],
   "luna:this room has a system": [89.61, 1.21],
@@ -64,7 +64,7 @@ const VOICE = (() => {
   const synth = self.speechSynthesis, store = v => { try { if (v === undefined) return localStorage.getItem('luna-sound'); localStorage.setItem('luna-sound', v); } catch { return null; } };
   let ctx = null, gain = null, clip = null, until = 0, file = null, buf = null, live = null, waking = false;
   const V = { on: store() !== 'off', heard: false, ready: () => {} };
-  const load = () => file ||= fetch('voices.mp3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).catch(() => { file = null; return null; });
+  const load = () => file ||= fetch('voices.mp3?v=c8704ded').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).catch(() => { file = null; return null; });
   /* the browser's own voices, for lines nobody recorded */
   const pick = who => { const all = (synth?.getVoices() || []).filter(v => /^en/i.test(v.lang)), want = who === 'luna' ? /samantha|karen|moira|serena|aria|jenny|sonia|libby|zira|female/i : /daniel|guy|ryan|alex|david|aaron|male/i; return all.find(v => want.test(v.name) && !(who === 'pip' && /female/i.test(v.name))) || all[0] || null; };
   V.stop = () => { if (clip) { try { clip.stop(); } catch {} clip = null; } until = 0; if (live) { live = null; synth.cancel(); } };
@@ -86,7 +86,7 @@ const VOICE = (() => {
   const fade = (v, s) => { if (v === level || !tgain) return; level = v; tgain.gain.cancelScheduledValues(ctx.currentTime); tgain.gain.setTargetAtTime(v, ctx.currentTime, s); };
   V.music = want => {
     if (!want || !V.on || !V.heard) { fade(0, .18); return; }
-    if (!tbuf) { if (!asked) { asked = true; fetch('theme.mp3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => ctx.decodeAudioData(b)).then(b => { tbuf = b; }).catch(() => {}); } return; }
+    if (!tbuf) { if (!asked) { asked = true; fetch('theme.mp3?v=45f0e281').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => ctx.decodeAudioData(b)).then(b => { tbuf = b; }).catch(() => {}); } return; }
     if (!tune) { tgain = ctx.createGain(); tgain.gain.value = 0; tgain.connect(ctx.destination); tune = ctx.createBufferSource(); tune.buffer = tbuf; tune.loop = true; tune.loopStart = .5; tune.loopEnd = 32.5; tune.connect(tgain); tune.start(0, 1); }
     fade(V.busy() ? .14 : .24, V.busy() ? .08 : .3);
   };

@@ -98,7 +98,7 @@ $('moods').onclick = e => { const m = e.target.dataset.m; if (!m) return; if (au
 $('hair').onclick = e => { const h = e.target.dataset.h; if (!h) return; STYLE.hair = h; for (const b of $('hair').children) b.setAttribute('aria-pressed', b.dataset.h === h); keep(); if (still.matches) render(0); };
 $('play').onclick = () => { setAuto(!auto); settle(); };
 $('slow').onclick = () => { slow = !slow; $('slow').setAttribute('aria-pressed', slow); };
-const keep = () => window.claude?.hot?.snapshot(() => ({ s: $('script').value, h: STYLE.hair, n: $('from').value, t: $('note').value }));
+const keep = () => window.claude?.hot?.snapshot(() => ({ s: $('script').value, h: STYLE.hair, n: $('from').value, e: $('mail').value, t: $('note').value }));
 $('script').oninput = () => { parse(); keep(); };
 $('count').textContent = room.count.toLocaleString('en');
 
@@ -114,7 +114,7 @@ const CHAT = {
 };
 const QUOTE = { calm: 'This is my happy face.', 'side-eye': "You're still here.", nervous: 'Is everyone looking?', amused: 'Fine. That was funny.', smug: 'It compiled first try.', shocked: 'You read my commit messages?', annoyed: 'Reply all. Again.', 'eye-roll': 'Yes, I tried restarting it.', flustered: 'I told a waiter "you too."', 'in-collar': "Nobody's home.", hiding: "Tell them I'm a chair.", sleepy: 'Five more semesters.', laughing: 'He divided by zero!', sad: 'It worked on my machine.', suspicious: 'Why is it working?', scheming: "I'll refactor everything." };
 const PQUOTE = { sure: "I'm correct.", oh: 'Oh.', happy: 'Told you.', sleepy: 'Updating. Do not unplug.', alarm: 'Low battery. Act normal.' };
-const MAIL = { typing: ['luna', 'suspicious', 'What are you typing?'], send: ['luna', 'hiding', "Press send. I'll be hiding."], empty: ['luna', 'amused', "It's empty. I love it."], copy: ['pip', 'sure', 'Good choice.'] };
+const MAIL = { typing: ['luna', 'suspicious', 'What are you typing?'], long: ['luna', 'hiding', "Press send. I'll be hiding."], sent: ['luna', 'hiding', "Tell them I'm a chair."], after: ['pip', 'happy', 'Told you.'], failed: ['luna', 'sad', 'It worked on my machine.'], empty: ['luna', 'amused', "It's empty. I love it."], copy: ['pip', 'sure', 'Good choice.'] };
 let scenes = 'hero', ci = 0, wait = 1.4, hold = false;
 const setPip = m => { pm = m; for (const b of $('pipMoods').children) b.setAttribute('aria-pressed', b.dataset.p === m); };
 const say = ([who, m, text]) => { aside = { who, mood: m, text, move: 'site' }; t0 = time; if (who === 'luna') { setMood(m); if (pm !== 'sleepy') setPip('sure'); } else setPip(m); speak(aside); };
@@ -135,14 +135,23 @@ $('pipMoods').onclick = e => { const m = e.target.dataset.p; if (!m) return; if 
 $('see').onclick = () => visit(scenes === 'visor' ? 'pip' : 'visor');
 $('tour').onclick = e => { const k = e.target.dataset.go; if (k) visit(k); };
 
-/* ---------- write to Luna: the visitor's own email does the sending, so nothing here ever claims it was sent ---------- */
+/* ---------- write to Luna: FormSubmit turns the form into an email to TO. It only says "sent" when FormSubmit says so. ---------- */
 const TO = ['fiabot777', 'gmail.com'].join('@'), react = k => { if (mode !== 'site') return; if (scenes !== 'mail') visit('mail'); hold = false; ci = 0; say(MAIL[k]); settle(); };
-const letter = () => { const n = $('from').value.trim(), q = encodeURIComponent, s = q(n ? `A message for Luna from ${n}` : 'A message for Luna'), b = q($('note').value.trim() + (n ? `\n\n${n}` : '')); $('send').href = `mailto:${TO}?subject=${s}&body=${b}`; $('gmail').href = `https://mail.google.com/mail/?view=cm&fs=1&to=${q(TO)}&su=${s}&body=${b}`; };
-$('addr').textContent = TO; let typed = false;
-$('from').oninput = () => { letter(); keep(); }; $('note').oninput = () => { letter(); keep(); if (!typed) { typed = true; react('typing'); } };
-const posting = e => { if (!$('note').value.trim()) { e.preventDefault(); $('sent').textContent = 'Write something first. Even one word.'; $('note').focus({ preventScroll: true }); react('empty'); return; } $('sent').textContent = e.currentTarget.id === 'send' ? 'Your email should open with the note filled in. Press send there. Nothing opened? Use Gmail, or copy the address.' : 'Gmail should open with the note filled in. Press send there.'; react('send'); };
-$('send').onclick = $('gmail').onclick = posting;
-$('copy').onclick = async () => { let ok = false; try { await navigator.clipboard.writeText(TO); ok = true; } catch { const r = document.createRange(); r.selectNodeContents($('addr')); const z = getSelection(); z.removeAllRanges(); z.addRange(r); } $('sent').textContent = ok ? 'Address copied.' : 'The address is selected. Copy it from there.'; react('copy'); };
+$('addr').textContent = TO; let typed = 0, sending = false;
+for (const id of ['from', 'mail']) $(id).oninput = () => keep();
+$('note').oninput = () => { keep(); const n = $('note').value.trim().length; if (typed < 1 && n) { typed = 1; react('typing'); } else if (typed < 2 && n > 45) { typed = 2; react('long'); } };
+const tell = (t, bad) => { $('sent').textContent = t; $('sent').classList.toggle('bad', !!bad); };
+$('letter').onsubmit = async e => {
+  e.preventDefault(); if (sending) return; const text = $('note').value.trim(), name = $('from').value.trim(), mail = $('mail');
+  if (!text) { tell('Write something first. Even one word.', true); $('note').focus({ preventScroll: true }); react('empty'); return; }
+  if (mail.value.trim() && !mail.checkValidity()) { tell('That email looks wrong. Fix it, or leave it empty.', true); mail.focus({ preventScroll: true }); return; }
+  sending = true; $('send').disabled = true; $('send').textContent = 'Sending'; tell(''); const stop = new AbortController(), t = setTimeout(() => stop.abort(), 20000); let ok = false;
+  try { const r = await fetch('https://formsubmit.co/ajax/' + TO, { method: 'POST', signal: stop.signal, headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ name: name || 'Someone shy', ...(mail.value.trim() ? { email: mail.value.trim() } : {}), message: text, _subject: name ? `A message for Luna from ${name}` : 'A message for Luna', _template: 'box', _honey: $('trap').value }) }), j = await r.json(); ok = r.ok && String(j.success) === 'true'; } catch {}
+  clearTimeout(t); sending = false; $('send').disabled = false; $('send').textContent = 'Send to Luna';
+  if (!ok) { tell("That didn't go through. Your message is still here, so try again, or write to her address below.", true); react('failed'); return; }
+  $('note').value = ''; typed = 0; keep(); tell(mail.value.trim() ? 'Sent. If Luna writes back, it goes to your email.' : 'Sent. Luna has your message.'); react('sent'); setTimeout(() => { if (mode === 'site' && scenes === 'mail' && aside?.text === MAIL.sent[2]) react('after'); }, 3600);
+};
+$('copy').onclick = async () => { let ok = false; try { await navigator.clipboard.writeText(TO); ok = true; } catch { const r = document.createRange(); r.selectNodeContents($('addr')); const z = getSelection(); z.removeAllRanges(); z.addRange(r); } $('sent').textContent = ok ? 'Address copied.' : 'The address is selected. Copy it from there.'; $('sent').classList.remove('bad'); react('copy'); };
 /* ---------- voices: on by default, heard as soon as the browser allows it (usually the first tap), and the speaker button turns them off ---------- */
 const again = () => { if (mode === 'site') { if (aside) { t0 = time; speak(aside); } } else if (auto) go(at); };
 const sound = () => { const v = VOICE.on, h = VOICE.heard; $('snd').setAttribute('aria-pressed', v); $('hear').textContent = v && h ? 'Mute them' : 'Hear them talk'; };
@@ -156,6 +165,6 @@ $('gate').onkeydown = e => { if (e.key === 'Escape') $('quiet').click(); };
 VOICE.ready = () => { sound(); if (gated) enter(); else again(); }; sound(); for (const id of ['snd', 'hear']) $(id).onclick = () => { VOICE.set(!(VOICE.on && VOICE.heard)); sound(); };
 let last = 0; const tick = ms => { requestAnimationFrame(tick); const dt = Math.min(.05, (ms - last) / 1000); if (still.matches || dt < .012) return; last = ms; VOICE.music(shown && mode !== 'site' && auto); if (!shown) return; const k = slow && mode !== 'site' ? .3 : 1; for (let i = 0; i < 3; i++) step(dt * k / 3); if (mode === 'site') chat(); else if (auto && lines[at] && time - t0 > dur(lines[at]) && !VOICE.busy()) go((at + 1) % lines.length); render(dt * k); };
 window.luna = { step, render, go, shoot, setMood, visit, view, chat, get time() { return time; }, get mode() { return mode; } };
-const start = d => { if (d?.s) $('script').value = d.s; if (d?.n) $('from').value = d.n; if (d?.t) $('note').value = d.t; letter(); if (HAIR[d?.h]) { STYLE.hair = d.h; for (const b of $('hair').children) b.setAttribute('aria-pressed', b.dataset.h === d.h); } parse(); Object.assign(view, { x: 0, y: -330, h: 2300 }); scenes = ''; fit(); visit('hero'); look.at = 'hero'; if (still.matches) { say(CHAT.hero[0]); settle(); } else { for (let i = 0; i < 20; i++) step(1 / 60); Object.assign(prev, view); render(0); } look(); document.body.classList.add('ready'); setTimeout(door, 900); document.fonts?.ready.then(() => render(0)); requestAnimationFrame(tick); };
+const start = d => { if (d?.s) $('script').value = d.s; if (d?.n) $('from').value = d.n; if (d?.e) $('mail').value = d.e; if (d?.t) $('note').value = d.t; if (HAIR[d?.h]) { STYLE.hair = d.h; for (const b of $('hair').children) b.setAttribute('aria-pressed', b.dataset.h === d.h); } parse(); Object.assign(view, { x: 0, y: -330, h: 2300 }); scenes = ''; fit(); visit('hero'); look.at = 'hero'; if (still.matches) { say(CHAT.hero[0]); settle(); } else { for (let i = 0; i < 20; i++) step(1 / 60); Object.assign(prev, view); render(0); } look(); document.body.classList.add('ready'); setTimeout(door, 900); document.fonts?.ready.then(() => render(0)); requestAnimationFrame(tick); };
 if (window.claude?.hot?.ready) window.claude.hot.ready(start); else start(window.claude?.hot?.data);
 }

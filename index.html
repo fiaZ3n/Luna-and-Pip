@@ -37,7 +37,7 @@ main{position:relative;z-index:1}
 h1{margin:0;font-weight:800;font-size:clamp(76px,11.5vw,176px);line-height:.86;letter-spacing:-.02em;color:var(--paper);-webkit-text-stroke:clamp(12px,1.5vw,22px) var(--ink);paint-order:stroke fill;stroke-linejoin:round;transform:rotate(-3deg);transform-origin:0 100%}
 h1 span{display:block}
 .go{background:var(--orange)}
-#write label{font-size:16px;font-weight:600;margin:14px 0 5px}#write input,#write textarea{display:block;width:100%;min-height:46px;padding:10px 13px;border:2.5px solid var(--ink);border-radius:12px;background:#fff;color:var(--ink);font:400 16px/1.5 "Shantell Sans",system-ui,sans-serif}#write textarea{min-height:118px;resize:vertical}#write .row{margin-top:14px}.addr{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin-top:12px;font-size:15px}.addr b{font-weight:600;overflow-wrap:anywhere}#copy{min-height:36px;padding:0 12px;font-size:15px}#sent{font-size:15px;line-height:1.4}#sent:not(:empty){margin-top:10px}
+#write label{font-size:16px;font-weight:600;margin:14px 0 5px}#write input,#write textarea{display:block;width:100%;min-height:46px;padding:10px 13px;border:2.5px solid var(--ink);border-radius:12px;background:#fff;color:var(--ink);font:400 16px/1.5 "Shantell Sans",system-ui,sans-serif}#write textarea{min-height:118px;resize:vertical}#write .row{margin-top:14px}#write .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px}#write #trap{position:absolute;left:-9999px;width:1px;height:1px;min-height:0;padding:0;border:0}#send:disabled{opacity:.6;cursor:wait}#sent.bad{color:var(--wine);font-weight:600}.addr{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin-top:12px;font-size:15px}.addr b{font-weight:600;overflow-wrap:anywhere}#copy{min-height:36px;padding:0 12px;font-size:15px}#sent{font-size:15px;line-height:1.4}#sent:not(:empty){margin-top:10px}
 @media(max-width:640px){.bar{padding:0 10px;gap:4px}.bar>a span{display:none}.bar>a svg{display:block}.bar>a{padding:7px 2px}nav{gap:0;align-items:center}nav a{padding:10px 7px;font-size:15px}#snd{margin-left:4px}#write .panel{padding:14px 16px 12px}#write h2{font-size:28px;margin-bottom:6px}#write .panel>p{font-size:15px;line-height:1.4}#write label{margin:9px 0 3px;font-size:15px}#write textarea{min-height:84px}#write .row{margin-top:10px}.addr{margin-top:8px;font-size:14px}#copy{min-height:34px;padding:0 10px;font-size:14px}}
 @media(max-aspect-ratio:19/20){.over{align-items:flex-end;padding-bottom:26px}.over .panel{width:100%;max-width:560px;margin:0 auto}#home{justify-content:space-between;padding-top:92px}#luna,#pip,#room,#write{scroll-margin-top:calc(-25vh - 62px);scroll-margin-top:calc(-25svh - 62px)}#home .panel{margin:0 auto}#lunaMoods{flex-wrap:nowrap;overflow-x:auto;margin-right:-18px;padding:4px 18px 8px 0}#lunaMoods button{flex:none}}
 </style>
@@ -64,11 +64,13 @@ h1 span{display:block}
 </div></section>
 <section class="over right" id="write" data-shot="mail"><div class="panel">
   <h2>Write to Luna</h2><p>She says she doesn't want mail. She checks for it every nine minutes.</p>
-  <label for="from">Your name, if you like</label><input id="from" autocomplete="name" maxlength="60">
-  <label for="note">Your message</label><textarea id="note" maxlength="1500"></textarea>
-  <div class="row"><a class="btn go" id="send" href="#write">Send to Luna</a><a class="btn" id="gmail" href="#write" target="_blank" rel="noopener">Use Gmail</a></div>
-  <p id="sent" role="status"></p>
-  <div class="addr"><span>Her address: <b id="addr"></b></span><button type="button" id="copy">Copy</button></div>
+  <form id="letter" novalidate>
+  <div class="two"><div><label for="from">Your name</label><input id="from" name="name" autocomplete="name" maxlength="60" placeholder="Optional"></div><div><label for="mail">Your email</label><input id="mail" name="email" type="email" autocomplete="email" maxlength="120" placeholder="For a reply"></div></div>
+  <label for="note">Your message</label><textarea id="note" name="message" maxlength="1500"></textarea>
+  <input id="trap" name="_honey" tabindex="-1" autocomplete="off" aria-hidden="true">
+  <div class="row"><button type="submit" class="go" id="send">Send to Luna</button></div>
+  <p id="sent" role="status"></p></form>
+  <div class="addr"><span>It goes to <b id="addr"></b>, delivered by FormSubmit.</span><button type="button" id="copy">Copy address</button></div>
 </div></section>
 
 <style>
@@ -123,10 +125,10 @@ footer{background:var(--ink);color:var(--paper);padding:30px max(4vw,16px) 38px}
 <footer style="position:relative;z-index:1"><div class="foot"><p>Luna would like you to leave now. Pip says come back soon.</p><div><a href="#home">Back to the top</a><a href="#episode">Watch again</a></div></div></footer>
 <script>addEventListener("error",()=>{document.getElementById("msg").textContent="The scene could not start in this browser. Try Chrome or Safari with graphics acceleration on."})</script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
-<script src="pen.js"></script>
-<script src="room.js"></script>
-<script src="cast.js"></script>
-<script src="voice.js"></script>
-<script src="scene.js"></script>
+<script src="pen.js?v=c02ba604"></script>
+<script src="room.js?v=73d42e31"></script>
+<script src="cast.js?v=97c59e01"></script>
+<script src="voice.js?v=16a1604b"></script>
+<script src="scene.js?v=ab314ac7"></script>
 </body>
 </html>
