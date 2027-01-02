@@ -56,7 +56,8 @@ const CLIPS = {
   "luna:everything has its place": [93.3, 2.25],
   "luna:was that a knock": [95.85, 1.27],
   "pip:i ordered friends": [97.42, 1.05],
-  "luna:what friends": [98.77, 1.4]
+  "luna:what friends": [98.77, 1.4],
+  "fx:knock": [100.47, 0.9]
 };
 const VOICE = (() => {
   const key = (who, text) => who + ':' + text.toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
@@ -77,7 +78,7 @@ const VOICE = (() => {
   /* the voices are on from the start. Most browsers still keep a page silent until the first tap or key, so this tries at once and again on that tap */
   const wake = async () => {
     if (V.heard || waking || !V.on) return; waking = true;
-    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; const C = self.AudioContext || self.webkitAudioContext; ctx ||= new C(); gain ||= (g => (g.gain.value = 1, g.connect(ctx.destination), g))(ctx.createGain()); await Promise.race([ctx.resume(), new Promise(r => setTimeout(r, 600))]); if (ctx.state !== 'running') { waking = false; return; } const b = buf ? null : await load(); if (b) buf = await ctx.decodeAudioData(b.slice(0)); V.heard = true; V.ready(); } catch {}
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; const C = self.AudioContext || self.webkitAudioContext; ctx ||= new C(); gain ||= (g => (g.gain.value = 1, g.connect(ctx.destination), g))(ctx.createGain()); await Promise.race([ctx.resume(), new Promise(r => setTimeout(r, 600))]); if (ctx.state !== 'running') { waking = false; return; } const b = buf ? null : await load(); if (b) buf = await ctx.decodeAudioData(b.slice(0)); V.heard = true; if (V.knock) { V.knock = false; const c = CLIPS['fx:knock'], k = ctx.createBufferSource(); k.buffer = buf; k.connect(gain); k.start(0, c[0] - .01, c[1] + .1); setTimeout(() => V.ready(), 1050); } else V.ready(); } catch {}
     waking = false;
   };
   /* the theme under the episode: a 32 second loop (theme.mp3 has a second to spare at each end), well below the voices and lower still while somebody talks */
@@ -90,7 +91,7 @@ const VOICE = (() => {
     fade(V.busy() ? .14 : .24, V.busy() ? .08 : .3);
   };
   V.set = on => { V.on = on; store(on ? 'on' : 'off'); if (!on) { V.stop(); V.music(false); } else if (V.heard) V.ready(); else wake(); };
-  for (const e of ['pointerup', 'keydown', 'touchend']) addEventListener(e, ev => { if (!ev.target.closest?.('#snd,#hear')) wake(); }, { passive: true });
+  for (const e of ['pointerup', 'keydown', 'touchend']) addEventListener(e, ev => { if (!ev.target.closest?.('#snd,#hear,#gate')) wake(); }, { passive: true });
   addEventListener('visibilitychange', () => { if (document.hidden) { V.stop(); V.music(false); } });
   addEventListener('load', () => { load(); setTimeout(wake, 300); });
   return V;

@@ -119,7 +119,8 @@ let scenes = 'hero', ci = 0, wait = 1.4, hold = false;
 const setPip = m => { pm = m; for (const b of $('pipMoods').children) b.setAttribute('aria-pressed', b.dataset.p === m); };
 const say = ([who, m, text]) => { aside = { who, mood: m, text, move: 'site' }; t0 = time; if (who === 'luna') { setMood(m); if (pm !== 'sleepy') setPip('sure'); } else setPip(m); speak(aside); };
 const visit = k => { if (k === scenes && shot.move === 'site' && shot.who === k) return; VOICE.stop(); scenes = k; ci = 0; hold = false; aside = null; wait = time + 1.05; shoot('site', k); for (const b of document.querySelectorAll('[data-go]')) b.setAttribute('aria-pressed', b.dataset.go === k); const v = $('see'); v.setAttribute('aria-pressed', k === 'visor'); v.textContent = k === 'visor' ? 'Back to Pip' : 'See what Pip sees'; settle(); };
-const chat = () => { if (hold) return; const q = CHAT[scenes]; if (!aside ? time > wait : q.length > 1 && time - t0 > dur(aside) + 2.4 && !VOICE.busy()) { say(q[ci % q.length]); ci++; } };
+let gated = true; /* nobody talks until the visitor is in */
+const chat = () => { if (hold || gated) return; const q = CHAT[scenes]; if (!aside ? time > wait : q.length > 1 && time - t0 > dur(aside) + 2.4 && !VOICE.busy()) { say(q[ci % q.length]); ci++; } };
 
 /* the scene lives behind the page, and moves into the vertical stage when the episode is on screen */
 const live = $('live'), stage = $('stage'), secs = [...document.querySelectorAll('[data-shot]')], keepView = {};
@@ -145,9 +146,16 @@ $('copy').onclick = async () => { let ok = false; try { await navigator.clipboar
 /* ---------- voices: on by default, heard as soon as the browser allows it (usually the first tap), and the speaker button turns them off ---------- */
 const again = () => { if (mode === 'site') { if (aside) { t0 = time; speak(aside); } } else if (auto) go(at); };
 const sound = () => { const v = VOICE.on, h = VOICE.heard; $('snd').setAttribute('aria-pressed', v); $('hear').textContent = v && h ? 'Mute them' : 'Hear them talk'; };
-VOICE.ready = () => { sound(); again(); }; sound(); for (const id of ['snd', 'hear']) $(id).onclick = () => { VOICE.set(!(VOICE.on && VOICE.heard)); sound(); };
+/* the door: shown only when the browser is keeping the page silent and the visitor hasn't muted it before */
+const inside = on => { for (const e of document.querySelectorAll('header,main,footer')) e.inert = !on; document.documentElement.style.overflow = on ? '' : 'hidden'; };
+const enter = () => { if (!gated) return; gated = false; $('gate').classList.add('open'); inside(true); setTimeout(() => { $('gate').hidden = true; }, 360); sound(); if (mode !== 'site') { if (auto) go(0); return; } if (!aside || still.matches) { ci = 0; aside = null; wait = time; if (still.matches) { say(CHAT[scenes][0]); settle(); } } };
+const door = () => { if (!gated) return; if (!VOICE.on || VOICE.heard) return enter(); $('gate').hidden = false; inside(false); $('knock').focus({ preventScroll: true }); };
+$('knock').onclick = () => { knock = time; $('gate').classList.add('open'); VOICE.knock = true; VOICE.set(true); setTimeout(enter, 3500); };
+$('quiet').onclick = () => { VOICE.set(false); enter(); };
+$('gate').onkeydown = e => { if (e.key === 'Escape') $('quiet').click(); };
+VOICE.ready = () => { sound(); if (gated) enter(); else again(); }; sound(); for (const id of ['snd', 'hear']) $(id).onclick = () => { VOICE.set(!(VOICE.on && VOICE.heard)); sound(); };
 let last = 0; const tick = ms => { requestAnimationFrame(tick); const dt = Math.min(.05, (ms - last) / 1000); if (still.matches || dt < .012) return; last = ms; VOICE.music(shown && mode !== 'site' && auto); if (!shown) return; const k = slow && mode !== 'site' ? .3 : 1; for (let i = 0; i < 3; i++) step(dt * k / 3); if (mode === 'site') chat(); else if (auto && lines[at] && time - t0 > dur(lines[at]) && !VOICE.busy()) go((at + 1) % lines.length); render(dt * k); };
 window.luna = { step, render, go, shoot, setMood, visit, view, chat, get time() { return time; }, get mode() { return mode; } };
-const start = d => { if (d?.s) $('script').value = d.s; if (d?.n) $('from').value = d.n; if (d?.t) $('note').value = d.t; letter(); if (HAIR[d?.h]) { STYLE.hair = d.h; for (const b of $('hair').children) b.setAttribute('aria-pressed', b.dataset.h === d.h); } parse(); Object.assign(view, { x: 0, y: -330, h: 2300 }); scenes = ''; fit(); visit('hero'); look.at = 'hero'; if (still.matches) { say(CHAT.hero[0]); settle(); } else { for (let i = 0; i < 20; i++) step(1 / 60); Object.assign(prev, view); render(0); } look(); document.body.classList.add('ready'); document.fonts?.ready.then(() => render(0)); requestAnimationFrame(tick); };
+const start = d => { if (d?.s) $('script').value = d.s; if (d?.n) $('from').value = d.n; if (d?.t) $('note').value = d.t; letter(); if (HAIR[d?.h]) { STYLE.hair = d.h; for (const b of $('hair').children) b.setAttribute('aria-pressed', b.dataset.h === d.h); } parse(); Object.assign(view, { x: 0, y: -330, h: 2300 }); scenes = ''; fit(); visit('hero'); look.at = 'hero'; if (still.matches) { say(CHAT.hero[0]); settle(); } else { for (let i = 0; i < 20; i++) step(1 / 60); Object.assign(prev, view); render(0); } look(); document.body.classList.add('ready'); setTimeout(door, 900); document.fonts?.ready.then(() => render(0)); requestAnimationFrame(tick); };
 if (window.claude?.hot?.ready) window.claude.hot.ready(start); else start(window.claude?.hot?.data);
 }
