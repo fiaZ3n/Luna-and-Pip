@@ -104,12 +104,12 @@ $('count').textContent = room.count.toLocaleString('en');
 
 /* ---------- the website: one room, one camera, and the page scrolls through it ---------- */
 const CHAT = {
-  hero: [['luna', 'nervous', 'Oh no. Visitors.'], ['pip', 'happy', 'I invited them.'], ['luna', 'side-eye', 'Of course you did.'], ['pip', 'sure', 'They look nice.'], ['luna', 'hiding', 'They look close.']],
+  hero: [['luna', 'shocked', 'Oh no. Visitors.'], ['pip', 'happy', 'I invited them.'], ['luna', 'side-eye', 'Of course you did.'], ['pip', 'sure', 'They look nice.'], ['luna', 'hiding', 'They look close.']],
   luna: [['luna', 'flustered', 'This part is about me?'], ['luna', 'annoyed', 'Who approved this?'], ['luna', 'in-collar', "I'll wait in here."]],
   pip: [['pip', 'sure', 'Finally. My section.'], ['pip', 'happy', 'Take notes.'], ['pip', 'sleepy', 'Best part is over.']],
   room: [['luna', 'nervous', "Please don't touch the piles."], ['pip', 'sure', "They're load-bearing."], ['luna', 'eye-roll', 'It has a system.']],
   visor: [['luna', 'suspicious', 'Are you scanning me?'], ['luna', 'in-collar', 'Stop scanning me.']],
-  mail: [['luna', 'nervous', 'People can write to me now?'], ['pip', 'happy', 'I set it up.'], ['luna', 'in-collar', 'Fine. One message.']],
+  mail: [['luna', 'shocked', 'People can write to me now?'], ['pip', 'happy', 'I set it up.'], ['luna', 'in-collar', 'Fine. One message.']],
   door: [['luna', 'shocked', 'Did you lock it behind you?']], desk: [['pip', 'sure', 'My office.']], window: [['luna', 'side-eye', 'People. Everywhere.']], bed: [['luna', 'sleepy', "I'll make it tomorrow."]], rug: [['luna', 'calm', 'Home base.']]
 };
 const QUOTE = { calm: 'This is my happy face.', 'side-eye': "You're still here.", nervous: 'Is everyone looking?', amused: 'Fine. That was funny.', smug: 'It compiled first try.', shocked: 'You read my commit messages?', annoyed: 'Reply all. Again.', 'eye-roll': 'Yes, I tried restarting it.', flustered: 'I told a waiter "you too."', 'in-collar': "Nobody's home.", hiding: "Tell them I'm a chair.", sleepy: 'Five more semesters.', laughing: 'He divided by zero!', sad: 'It worked on my machine.', suspicious: 'Why is it working?', scheming: "I'll refactor everything." };
@@ -135,7 +135,8 @@ $('pipMoods').onclick = e => { const m = e.target.dataset.p; if (!m) return; if 
 $('see').onclick = () => visit(scenes === 'visor' ? 'pip' : 'visor');
 $('tour').onclick = e => { const k = e.target.dataset.go; if (k) visit(k); };
 
-/* ---------- write to Luna: FormSubmit turns the form into an email to TO. It only says "sent" when FormSubmit says so. ---------- */
+/* ---------- write to Luna: her own Google script (BOX) turns the form into an email to TO. It only says "sent" when the script says so. ---------- */
+const BOX = 'https://script.google.com/macros/s/AKfycbwDkwug0hT7pcqua5dLOMg9ekckAF3UWRzG1bUZDLOPKuLwtmTLz5-9sHAg9cO9RTOA/exec';
 const TO = ['fiabot777', 'gmail.com'].join('@'), react = k => { if (mode !== 'site') return; if (scenes !== 'mail') visit('mail'); hold = false; ci = 0; say(MAIL[k]); settle(); };
 $('addr').textContent = TO; let typed = 0, sending = false;
 for (const id of ['from', 'mail']) $(id).oninput = () => keep();
@@ -146,7 +147,8 @@ $('letter').onsubmit = async e => {
   if (!text) { tell('Write something first. Even one word.', true); $('note').focus({ preventScroll: true }); react('empty'); return; }
   if (mail.value.trim() && !mail.checkValidity()) { tell('That email looks wrong. Fix it, or leave it empty.', true); mail.focus({ preventScroll: true }); return; }
   sending = true; $('send').disabled = true; $('send').textContent = 'Sending'; tell(''); const stop = new AbortController(), t = setTimeout(() => stop.abort(), 20000); let ok = false;
-  try { const r = await fetch('https://formsubmit.co/ajax/' + TO, { method: 'POST', signal: stop.signal, headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ name: name || 'Someone shy', ...(mail.value.trim() ? { email: mail.value.trim() } : {}), message: text, _subject: name ? `A message for Luna from ${name}` : 'A message for Luna', _template: 'box', _honey: $('trap').value }) }), j = await r.json(); ok = r.ok && String(j.success) === 'true'; } catch {}
+  /* plain text on purpose: anything else makes the browser ask the script for permission first, and Google's scripts can't answer that */
+  try { const r = await fetch(BOX, { method: 'POST', signal: stop.signal, body: JSON.stringify({ name, email: mail.value.trim(), message: text, trap: $('trap').value }) }), j = await r.json(); ok = j.ok === true; } catch {}
   clearTimeout(t); sending = false; $('send').disabled = false; $('send').textContent = 'Send to Luna';
   if (!ok) { tell("That didn't go through. Your message is still here, so try again, or write to her address below.", true); react('failed'); return; }
   $('note').value = ''; typed = 0; keep(); tell(mail.value.trim() ? 'Sent. If Luna writes back, it goes to your email.' : 'Sent. Luna has your message.'); react('sent'); setTimeout(() => { if (mode === 'site' && scenes === 'mail' && aside?.text === MAIL.sent[2]) react('after'); }, 3600);
